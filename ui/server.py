@@ -188,7 +188,9 @@ async def gateway_approve(request: Request, _: None = Depends(auth)):
     async with httpx.AsyncClient(timeout=30) as c:
         s = await find_session(c)
         r = await c.post(f"{GATEWAY_URL}/approvals/session/{s['session_id']}/{approval_id}",
-                         headers=hdrs({"Content-Type": "application/json"}), json={"decision": decision})
+                         headers=hdrs({"Content-Type": "application/json"}),
+                         # The gateway accepts "approve" or "deny" ("reject" is refused with HTTP 400).
+                         json={"decision": "approve" if decision == "approve" else "deny"})
     if r.status_code >= 300:
         raise HTTPException(r.status_code, r.text[:300])
     return {"ok": True, "status": (r.json() or {}).get("status") if r.content else None}
